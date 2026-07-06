@@ -70,6 +70,7 @@ void yyerror(const char *msg)
 %token TYPE
 %token RETURN
 %token READ WRITE ELSE
+%token BINOP
 
 // These are the tokens with a semantic value.
 %token <ifStmt> IF
@@ -434,6 +435,25 @@ exp
     genSNE(program, rNormalizedOp2, $3, REG_0);
     $$ = getNewRegister(program);
     genOR(program, $$, rNormalizedOp1, rNormalizedOp2);
+  }
+  | BINOP LT exp GT LPAR exp COMMA exp RPAR
+  {
+    $$ = getNewRegister(program);
+    // Exit label
+    t_label *lExit = createLabel(program);
+    t_label *lAnd = createLabel(program);
+    t_label *lXor = createLabel(program);
+    genBNE(program, $3, REG_0, lAnd);
+    genOR(program, $$, $6, $8);
+    genJ(program, lExit);
+    assignLabel(program, lAnd);
+    genSUBI(program, $3, $3, 1);
+    genBNE(program, $3, REG_0, lXor);
+    genAND(program, $$, $6, $8);
+    genJ(program, lExit);
+    assignLabel(program, lXor);
+    genXOR(program, $$, $6, $8);
+    assignLabel(program, lExit);
   }
 ;
 

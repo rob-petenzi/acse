@@ -1,0 +1,7 @@
+int a, i;
+a = 1200;
+i = 0;
+while (i < 3) {
+    write(binop<i>(a+34, 4321) + 10000);
+    i = i + 1;
+}
