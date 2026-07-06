@@ -24,6 +24,8 @@ void yyerror(const char *msg)
   emitError(curFileLoc, "%s", msg);
 }
 
+t_symbol *currArray;
+int arrayIdx;
 %}
 
 /*
@@ -196,7 +198,31 @@ assign_statement
   {
     genStoreRegisterToArrayElement(program, $1, $3, $6);
   }
+  | var_id ASSIGN LBRACE {
+    if (!isArray($1)) {
+      yyerror("Assigned variable needs to be array");
+      YYERROR;
+    }
+    currArray = $1;
+    arrayIdx = 0;
+  } assign_list RBRACE;
 ;
+
+assign_list
+  : assign_list COMMA exp {
+    if (arrayIdx < currArray->arraySize) {
+      t_regID rIdx = getNewRegister(program);
+      genLI(program, rIdx, arrayIdx);
+      genStoreRegisterToArrayElement(program, currArray, rIdx, $3);
+    } else if (arrayIdx >= currArray->arraySize) {
+      printf("[WARNING] Array too short, skipping assignment");
+    }
+    arrayIdx++;
+  }
+  | exp {
+    genStoreRegisterToArrayElement(program, currArray, REG_0, $1);
+    arrayIdx = 1;
+  }
 
 /* An if statements first computes the expression, then jumps to the `else' part
  * if the expression is equal to zero. Otherwise the `then' part is executed.
