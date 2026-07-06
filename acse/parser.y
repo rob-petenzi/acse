@@ -24,6 +24,9 @@ void yyerror(const char *msg)
   emitError(curFileLoc, "%s", msg);
 }
 
+t_regID array_exp[10];
+int array_expr_idx = 0;
+
 %}
 
 /*
@@ -70,6 +73,7 @@ void yyerror(const char *msg)
 %token TYPE
 %token RETURN
 %token READ WRITE ELSE
+%token LET DOLLAR
 
 // These are the tokens with a semantic value.
 %token <ifStmt> IF
@@ -435,8 +439,36 @@ exp
     $$ = getNewRegister(program);
     genOR(program, $$, rNormalizedOp1, rNormalizedOp2);
   }
+  | DOLLAR NUMBER
+  {
+    if ($2 > array_expr_idx) {
+      yyerror("Index inside let is too big");
+      YYERROR;
+    }
+    $$ = array_exp[$2 - 1];
+  }
+  | LET LPAR exp_list RPAR
+  {
+    $$ = array_exp[array_expr_idx - 1];
+    array_expr_idx = 0;
+  }
 ;
 
+exp_list 
+  : exp_list COMMA exp
+  {
+    if (array_expr_idx > 9) {
+      yyerror("Let expression list too long");
+      YYERROR;
+    }
+    array_exp[array_expr_idx] = $3;
+    array_expr_idx++;
+  }
+  | exp
+  {
+    array_exp[0] = $1;
+    array_expr_idx = 1;
+  }
 var_id
   : IDENTIFIER
   {

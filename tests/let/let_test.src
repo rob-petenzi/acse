@@ -1,0 +1,6 @@
+int a, b;
+int res;
+a = 3;
+b = 7;
+res = 1 + let(a * a, b * b, ($1 + $2) * ($2 - $1));
+write(res);
