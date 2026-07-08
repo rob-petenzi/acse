@@ -18,7 +18,7 @@
 
 // The program currently being compiled.
 static t_program *program;
-
+t_label *lCont = NULL;
 void yyerror(const char *msg)
 {
   emitError(curFileLoc, "%s", msg);
@@ -50,6 +50,7 @@ void yyerror(const char *msg)
   t_label *label;
   t_ifStmt ifStmt;
   t_whileStmt whileStmt;
+  t_doWhileStmt doWhileStmt;
 }
 
 /*
@@ -70,11 +71,12 @@ void yyerror(const char *msg)
 %token TYPE
 %token RETURN
 %token READ WRITE ELSE
+%token CONTINUE
 
 // These are the tokens with a semantic value.
 %token <ifStmt> IF
 %token <whileStmt> WHILE
-%token <label> DO
+%token <doWhileStmt> DO
 %token <string> IDENTIFIER
 %token <integer> NUMBER
 
@@ -182,8 +184,19 @@ statement
   | return_statement SEMI
   | read_statement SEMI
   | write_statement SEMI
+  | continue_statement SEMI
   | SEMI
 ;
+
+continue_statement
+  : CONTINUE 
+  {
+    if (lCont == NULL) {
+      yyerror("continue outside of loop");
+      YYERROR;
+    }
+    genJ(program, lCont);
+  }
 
 /* An assignment statement stores the value of an expression in the memory
  * location of a given scalar variable or array element. */
@@ -235,9 +248,11 @@ else_part
 while_statement
   : WHILE
   {
+    $1.lPrevContinue = lCont;
     // Assign a label at the beginning of the loop for the back-edge.
     $1.lLoop = createLabel(program);
     assignLabel(program, $1.lLoop);
+    lCont = $1.lLoop;
   }
   LPAR exp RPAR
   {
@@ -251,6 +266,8 @@ while_statement
     genJ(program, $1.lLoop);
     // Assign the label to the end of the loop.
     assignLabel(program, $1.lExit);
+    // Restore previous continue value
+    lCont = $1.lPrevContinue;
   }
 ;
 
@@ -260,15 +277,18 @@ while_statement
 do_while_statement
   : DO
   {
+    $1.lPrevContinue = lCont;
     // Assign a label at the beginning of the loop for the back-edge.
-    $1 = createLabel(program);
-    assignLabel(program, $1);
+    $1.lLoop = createLabel(program);
+    assignLabel(program, $1.lLoop);
+    lCont = $1.lLoop;
   }
   code_block WHILE LPAR exp RPAR
   {
     // Generate a jump to the beginning of the loop to repeat the code block
     // if the condition is not equal to zero.
-    genBNE(program, $6, REG_0, $1);
+    genBNE(program, $6, REG_0, $1.lLoop);
+    lCont = $1.lPrevContinue;
   }
 ;
 

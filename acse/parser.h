@@ -24,8 +24,14 @@ typedef struct {
 typedef struct {
   t_label *lLoop; ///< Label to the beginning of the loop.
   t_label *lExit; ///< Label to the first instruction after the loop.
+  t_label *lPrevContinue; // label where the previous loop wants the continue statements to go to.
 } t_whileStmt;
 
+// New struct since we need to assign two labels
+typedef struct {
+  t_label *lLoop; ///< Label to the beginning of the loop.
+  t_label *lPrevContinue;
+}t_doWhileStmt;
 /**
  * @}
  */
