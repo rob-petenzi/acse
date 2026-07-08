@@ -1,0 +1,23 @@
+int sum, a, inner_sum, inner_a;
+
+sum = 0;
+a = 0;
+
+while (a < 20) {
+    a = a + 1;
+    if (a == 2) {
+        break;
+    }
+    sum = sum+a;
+    inner_sum=0;
+    inner_a=0;
+    do {
+        inner_a = inner_a+1;
+        if(inner_a == 3) {
+            break;
+        }
+        inner_sum=inner_sum+inner_a;
+    } while (inner_a < 20);
+    write(inner_sum*2);
+}
+write(sum);

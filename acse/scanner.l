@@ -81,7 +81,7 @@ ID                        [a-zA-Z_][a-zA-Z0-9_]*
 "return"                  { return RETURN; }
 "read"                    { return READ; }
 "write"                   { return WRITE; }
-"continue"                { return CONTINUE; }
+"break"                   { return BREAK; }
 
 {ID}                      {
                             yylval.string = strdup(yytext);
